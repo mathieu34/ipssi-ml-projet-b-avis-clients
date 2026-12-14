@@ -1,0 +1,10 @@
+contrôle,résultat,décision,justification
+Titres manquants,2,Remplacer par une chaîne vide,"2 avis sur 30 000 ; le contenu est présent, l'avis reste exploitable"
+Textes (content) vides,0,Aucune action,Tous les avis ont un texte (40 à 1 003 caractères)
+Doublons exacts,0,Aucune suppression,Aucune ligne entièrement identique
+Contenus répétés (titre différent),2,Conservés,"Même contenu et même label, titres légèrement différents (probablement le même client) ; impact négligeable (2 lignes sur 30 000)"
+"Labels hors {0, 1} ou contradictoires",0,Aucune action,Cible binaire cohérente
+Équilibre des classes (part de positifs),0.5,Séparation stratifiée (stratify=y),"50 / 50 par construction : garder la même proportion dans train, validation et test"
+Avis de moins de 10 mots,7,Conservés,"7 avis sur 30 000 : réels mais courts ; peu de mots = peu d'indices pour le modèle, prédiction moins fiable ; impact négligeable"
+Longueur moyenne négatifs / positifs (mots),77 / 71,Ne pas utiliser la longueur seule comme variable,Longueurs proches entre classes (77 contre 71 mots) : peu discriminant
+Mots vides (stop words),« not » est un mot vide,Ne pas supprimer les mots vides,Supprimer « not » inverserait le sens (« not good » → « good »)
