@@ -7,10 +7,6 @@
 - Activité 1.4 : Meddy
 - Activité 1.5 : Mathieu
 - Questions de recul : Mathieu
-- Bonus C1.1 (polynômes du temps et LASSO) : Mathieu
-- Bonus C1.2 (imputation simulée) : Meddy
-- Avancé A1.1 (rapport qualité automatisé) : Meddy
-- Avancé A1.2 (négations) : Navid
 
 ## J2 :
 - Activité 2.1 : 
