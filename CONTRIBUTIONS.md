@@ -6,6 +6,7 @@
 - Activité 1.3 : Navid
 - Activité 1.4 : Meddy
 - Activité 1.5 : Mathieu
+- Questions de recul : Mathieu
 
 ## J2 :
 - Activité 2.1 : 
