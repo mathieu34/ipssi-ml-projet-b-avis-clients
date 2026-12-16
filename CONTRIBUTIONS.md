@@ -9,11 +9,12 @@
 - Questions de recul : Mathieu
 
 ## J2 :
-- Activité 2.1 : 
-- Activité 2.2  : 
-- Activité 2.3 : 
-- Activité 2.4 : 
-- Activité 2.5 : 
+- Activité 2.1 : Mathieu + Navid 
+- Activité 2.2  :  Mathieu + Navid 
+- Activité 2.3 :  Mathieu + Navid 
+- Activité 2.4 :  Meddy
+- Activité 2.5 : Tout le monde (Mathieu, Meddy, Navid)
+- Questions de recul : Meddy
 
 ## J3 :
 - Activité 3.1 : 
