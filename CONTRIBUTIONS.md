@@ -17,12 +17,13 @@
 - Questions de recul : Meddy
 
 ## J3 :
-- Activité 3.1 : 
-- Activité 3.2  : 
-- Activité 3.3 : 
-- Activité 3.4 : 
-- Activité 3.5 : 
-- Activité 3.6 : 
+- Activité 3.1 : Mathieu
+- Activité 3.2  : Navid
+- Activité 3.3 : Meddy
+- Activité 3.4 : Meddy
+- Activité 3.5 : Mathieu
+- Activité 3.6 : Navid
+- Questions de recul : Navid
 
 ## J4 :
 - Activité 4.1 : 
