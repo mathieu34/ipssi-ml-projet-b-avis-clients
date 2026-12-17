@@ -95,3 +95,10 @@ def predict(payload: PredictionInput) -> PredictionOutput:
 
 
 # Complémentaire C4.1 — fiche du modèle
+@app.get("/model-info")
+def model_info() -> dict:
+    """Renvoie la fiche du modèle (models/model.json) ; 503 si le modèle est absent."""
+    modele_disponible()
+    if not META_PATH.exists():
+        raise HTTPException(status_code=503, detail="Fiche du modèle absente : lancez python train_model.py")
+    return meta

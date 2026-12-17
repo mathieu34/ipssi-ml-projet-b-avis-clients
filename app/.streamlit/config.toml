@@ -1,0 +1,10 @@
+# Thème de base de l'interface Streamlit (lu automatiquement quand on lance streamlit depuis app/).
+# Le bouton "Mode sombre" de la page bascule ensuite les couleurs (voir THEMES dans webapp/app.py).
+[theme]
+base = "light"
+primaryColor = "#4f46e5"
+font = "sans serif"
+
+[client]
+# Barre d'outils réduite : masque le bouton "Deploy" (inutile en local)
+toolbarMode = "minimal"
