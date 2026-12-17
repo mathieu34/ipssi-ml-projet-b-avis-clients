@@ -26,9 +26,9 @@
 - Questions de recul : Navid
 
 ## J4 :
-- Activité 4.1 : 
-- Activité 4.2  : 
-- Activité 4.3 : 
-- Activité 4.4 : 
+- Activité 4.1 : Meddy
+- Activité 4.2 : Mathieu + Navid 
+- Activité 4.3 : Mathieu + Navid
+- Activité 4.4 : Meddy
 - Activité 4.5 : 
 - Activité 4.6 :

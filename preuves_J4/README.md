@@ -1,0 +1,51 @@
+# Preuves du Jour 4
+
+> Les tâches du J4 ont été réparties entre plusieurs membres du groupe, qui ont travaillé en parallèle. Ces captures ont été faites sur la version locale de l'un d'eux, avant la fusion. Le code fusionné et le modèle produit par `train_model.py` (4.1) donnent les mêmes résultats. Seuls deux détails diffèrent : l'exemple du schéma (`"This product is amazing and I love it!"`) et `model_version: "1.0.0"`.
+
+## 4.2.a — Contrat d'entrée affiché dans /docs
+
+![Schéma PredictionInput](4.2.a_schema_PredictionInput.png)
+
+`/docs` (section Schemas, `PredictionInput`) montre que le contrat déclaré dans `app/api/schemas.py` est bien pris en compte :
+- `text` est obligatoire (`*`), de type `string`, borné à `[3, 5000] characters` (`Field(min_length=3, max_length=5000)`) ;
+- `Additional properties: forbidden` : tout champ en trop (par exemple `label`) sera refusé (`extra="forbid"`) ;
+- l'exemple déclaré dans `json_schema_extra` est affiché.
+
+Le refus d'un texte composé uniquement d'espaces (validateur `pas_vide`) n'apparaît pas dans le schéma : il sera vérifié par la recette 4.3.b et le test 4.5.b.
+
+## 4.3.b — Recette manuelle de POST /predict dans /docs
+
+API lancée avec `uvicorn api.main:app --reload` (depuis `app/`), requêtes envoyées par « Try it out ».
+
+### 1. Requête valide → 200
+
+![Requête valide](4.3.b_1_valide.png)
+
+Corps : l'exemple du schéma, `{"text": "Great product, works exactly as described."}`.
+Réponse 200 au format `PredictionOutput` : `sentiment: "positive"`, `positive_probability: 0.9995`, `warnings: []` (texte de plus de 4 mots, probabilité hors de la zone ambiguë 0,4–0,6).
+`model_version: "absent"` : capture faite avec une copie provisoire du modèle du J3, avant la génération de `models/model.json` par `train_model.py`.
+
+### 2. Valeur hors bornes → 422
+
+![Texte trop court](4.3.b_2_hors_bornes.png)
+
+Corps : `{"text": "ok"}` (2 caractères).
+Réponse 422 `string_too_short` sur `body.text`, « String should have at least 3 characters » : la borne `min_length=3` du schéma refuse la requête **avant** toute prédiction.
+
+### 3. Champ manquant → 422
+
+![Champ manquant](4.3.b_3_champ_manquant.png)
+
+Corps : `{}`.
+Réponse 422 `missing` sur `body.text`, « Field required » : `text` est obligatoire (pas de valeur par défaut dans `PredictionInput`).
+
+### 4. Champ en trop → 422
+
+![Champ en trop](4.3.b_4_champ_en_trop.png)
+
+Corps : `{"text": "Great product, works exactly as described.", "label": 1}`.
+Réponse 422 `extra_forbidden` sur `body.label`, « Extra inputs are not permitted » : `extra="forbid"` refuse tout champ non déclaré. Ici, c'est la **cible** envoyée par erreur par le client, signe d'un appel mal construit.
+
+### Bilan
+
+Les quatre cas donnent le résultat attendu par le TP (200 `positive` ; 422 trop court ; 422 `missing` ; 422 `extra_forbidden`). Les trois refus sont produits par la validation Pydantic, avant l'appel au modèle : aucun code n'est nécessaire dans `main.py` pour les 422.
