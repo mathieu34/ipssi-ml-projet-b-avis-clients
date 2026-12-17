@@ -37,6 +37,26 @@ def health() -> dict:
     return {"status": "ok", "model_loaded": model is not None, "model_version": meta.get("model_version")}
 
 
+def modele_disponible():
+    """Vérifie que le pipeline est chargé."""
+    if model is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Modèle non chargé : lancez d'abord python train_model.py"
+        )
+
+@app.exception_handler(Exception)
+async def gestionnaire_erreurs(request: Request, exc: Exception):
+    """Journalise les erreurs internes sans exposer la trace au client."""
+    log.exception("Erreur interne sur %s", request.url.path)
+
+    return JSONResponse(
+        status_code=500,
+        content={
+            "detail": "Une erreur interne est survenue."
+        }
+    )
+
 # TODO 4.3.a — Gestion des erreurs : 503 si le modèle est absent, 400 pour une règle métier,
 #              gestionnaire global qui renvoie un 500 générique et journalise la trace côté serveur.
 
@@ -45,9 +65,33 @@ def health() -> dict:
 def predict(payload: PredictionInput) -> PredictionOutput:
     # TODO 4.2.b — Construire l'entrée du modèle, prédire, appliquer le seuil, renvoyer PredictionOutput.
     # TODO 4.2.c — Ajouter les avertissements métier (voir le document de TP).
-    if model is None:
-        raise HTTPException(status_code=503, detail="Modèle non chargé : lancez d'abord python train_model.py")
-    raise HTTPException(status_code=501, detail="Endpoint à implémenter (TODO 4.2.b)")
+    # Vérification de la disponibilité du modèle
+    modele_disponible()
+
+    # Prédiction de la probabilité positive
+    proba = float(model.predict_proba([payload.text])[0, 1])
+
+    # Classification selon le seuil de 0.5
+    sentiment = "positive" if proba >= 0.5 else "negative"
+
+    # Avertissements métier
+    warnings = []
+
+    # Texte de moins de 4 mots
+    if len(payload.text.split()) < 4:
+        warnings.append("prédiction peu fiable")
+
+    # Probabilité ambiguë
+    if 0.4 <= proba <= 0.6:
+        warnings.append("avis ambigu")
+
+    # Construction de la réponse
+    return PredictionOutput(
+        sentiment=sentiment,
+        positive_probability=round(proba, 4),
+        model_version=meta.get("model_version", "unknown"),
+        warnings=warnings
+    )
 
 
 # Complémentaire C4.1 — fiche du modèle

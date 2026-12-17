@@ -16,9 +16,28 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class PredictionInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    text: str  # ... compléter : longueur minimale et maximale, refus d'un texte vide
+    """Données reçues par POST /predict."""
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "example": {
+                "text": "This product is amazing and I love it!"
+            }
+        }
+    )
 
+    text: str = Field(
+        min_length=3,
+        max_length=5000,
+        description="Texte de l'avis client (3 à 5000 caractères)."
+    )
+
+    @field_validator("text")
+    @classmethod
+    def pas_vide(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("le texte ne peut pas être vide")
+        return v
 
 class PredictionOutput(BaseModel):
     """Réponse de POST /predict (fournie)."""
