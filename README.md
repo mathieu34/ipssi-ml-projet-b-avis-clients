@@ -167,7 +167,7 @@ Requête invalide (texte trop court) → **422** :
 
 Codes renvoyés par l'API : **200** succès ; **422** requête hors contrat (texte trop court, trop long, vide, champ manquant ou en trop) ; **503** modèle non chargé ; **500** erreur interne (message générique, détail dans les journaux du serveur).
 
-## Conteneurs (bonus, non testé)
+## Conteneurs (bonus)
 
 Les fichiers `app/Dockerfile` et `app/docker-compose.yml` lancent l'API et l'interface dans deux conteneurs :
 
