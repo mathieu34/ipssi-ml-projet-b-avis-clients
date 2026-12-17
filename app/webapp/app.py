@@ -53,7 +53,7 @@ st.markdown(f"""
 [data-testid="stSidebar"] * {{ color: {T['text']}; }}
 hr {{ border-color: {T['border']} !important; }}
 
-.titre {{ font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin: 0; color: {T['text']}; }}
+.stApp p.titre {{ font-size: 1.8rem !important; font-weight: 700; letter-spacing: -0.01em; margin: 0; color: {T['text']}; }}
 .sous-titre {{ color: {T['muted']} !important; margin: 0.15rem 0 1.2rem; font-size: 0.88rem; }}
 .fil {{ color: {T['muted']} !important; font-size: 0.82rem; padding-top: 0.45rem; }}
 .fil b {{ color: {T['text']}; }}
@@ -77,6 +77,8 @@ hr {{ border-color: {T['border']} !important; }}
 .stTextArea textarea:focus {{ border-color: {T['accent']} !important; }}
 .stButton > button[kind="primary"] {{ background: {T['accent']}; color: {T['accent_text']}; border: none;
     border-radius: 8px; font-weight: 650; }}
+.stButton > button[kind="primary"] p {{ color: {T['accent_text']} !important; font-weight: 650; }}
+[data-testid="stSidebar"] a {{ color: {T['accent']} !important; }}
 .stButton > button[kind="primary"]:hover {{ filter: brightness(1.08); color: {T['accent_text']}; }}
 .stButton > button[kind="secondary"] {{ background: {T['surface2']}; color: {T['text']}; border: 1px solid {T['border']}; }}
 [data-testid="stMetric"] {{ background: {T['surface']}; border: 1px solid {T['border']}; border-radius: 12px;
@@ -120,13 +122,13 @@ def appeler_api(methode: str, chemin: str, donnees: dict | None = None, afficher
     except requests.exceptions.RequestException:
         if afficher_erreur:
             st.error(f"API injoignable à l'adresse {API_URL}. "
-                     "Lancez-la dans un autre terminal (depuis app/) : uvicorn api.main:app --reload")
+                     "Lancez-la dans un autre terminal (depuis app/) : uvicorn api.main:app --reload", icon="🚫")
         return None
 
     # Cas 2 : la requête ne respecte pas le contrat (texte trop court, trop long, vide...) -> 422
     if r.status_code == 422:
         if afficher_erreur:
-            st.error("Saisie refusée par l'API :")
+            st.error("Saisie refusée par l'API :", icon="🚫")
             for erreur in r.json().get("detail", []):
                 champ = " → ".join(str(x) for x in erreur.get("loc", []))
                 st.write(f"- **{champ}** : {erreur.get('msg')}")
@@ -139,11 +141,16 @@ def appeler_api(methode: str, chemin: str, donnees: dict | None = None, afficher
                 detail = r.json().get("detail", "erreur inconnue")
             except ValueError:                      # réponse qui n'est pas du JSON
                 detail = r.text[:200] or "erreur inconnue"
-            st.error(f"Erreur {r.status_code} : {detail}")
+            st.error(f"Erreur {r.status_code} : {detail}", icon="🚫")
         return None
 
     # Tout va bien (200) : on renvoie la réponse de l'API sous forme de dictionnaire
     return r.json()
+
+
+def pourcent(x: float, decimales: int = 1) -> str:
+    """Pourcentage au format français : 0.948 -> '94,8 %'."""
+    return f"{x * 100:.{decimales}f} %".replace(".", ",")
 
 
 def niveau_confiance(proba: float) -> tuple[str, str]:
@@ -209,7 +216,7 @@ if page == "Analyse de sentiment":
                     f'<div class="valeur">Régression logistique · v{fiche.get("model_version", "?")}</div>'
                     f'<span class="badge vert">Chargé</span></div>', unsafe_allow_html=True)
         acc = fiche.get("test_metrics", {}).get("accuracy")
-        acc_txt = f"{acc * 100:.2f} %".replace(".", ",") if acc is not None else "—"
+        acc_txt = pourcent(acc, 2) if acc is not None else "—"
         c2.markdown(f'<div class="carte"><div class="etiquette">Performance test</div>'
                     f'<div class="grand">{acc_txt}</div><div class="etiquette">Accuracy</div></div>',
                     unsafe_allow_html=True)
@@ -242,12 +249,15 @@ if page == "Analyse de sentiment":
                         unsafe_allow_html=True)
             col1, col2 = st.columns(2)
             col1.metric("Sentiment", "Positif 👍" if positif else "Négatif 👎")
-            col2.metric("Probabilité « positif »", f"{proba:.1%}")
+            col2.metric("Probabilité « positif »", pourcent(proba))
 
-            # Barre de probabilité : verte si positif, rouge si négatif
+            # Barre : probabilité de la classe prédite (verte si positif, rouge si négatif)
             couleur = T["pos"] if positif else T["neg"]
-            st.markdown(f'<div class="barre"><div style="width:{proba:.1%};background:{couleur};"></div></div>',
+            certitude = proba if positif else 1 - proba
+            st.markdown(f'<div class="barre"><div style="width:{certitude:.1%};background:{couleur};"></div></div>',
                         unsafe_allow_html=True)
+            st.caption(f"Le modèle estime à {pourcent(certitude)} que cet avis est "
+                       f"{'positif' if positif else 'négatif'}.")
 
             # Les avertissements métier de l'API (texte trop court, avis ambigu...)
             for alerte in resultat.get("warnings", []):
@@ -284,7 +294,7 @@ elif page == "Historique":
             avis = h["avis"].replace("<", "&lt;").replace(">", "&gt;")    # on n'interprète pas le HTML saisi
             lignes += (f'<tr><td>{h["heure"]}</td><td>{avis}</td>'
                        f'<td style="color:{couleur};font-weight:650">{h["sentiment"]}</td>'
-                       f'<td>{h["probabilité positif"]:.1%}</td><td>{h["confiance"]}</td>'
+                       f'<td>{pourcent(h["probabilité positif"])}</td><td>{h["confiance"]}</td>'
                        f'<td>{h["avertissements"]}</td></tr>')
         st.markdown('<table class="histo"><tr><th>Heure</th><th>Avis</th><th>Sentiment</th>'
                     f'<th>Proba. positif</th><th>Confiance</th><th>Avertissements</th></tr>{lignes}</table>',
@@ -311,8 +321,8 @@ else:
         part_pos = (df["sentiment"] == "positif").mean()
         c1, c2, c3 = st.columns(3)
         c1.metric("Avis analysés", n)
-        c2.metric("Part de positifs", f"{part_pos:.0%}")
-        c3.metric("Probabilité moyenne", f"{df['probabilité positif'].mean():.1%}")
+        c2.metric("Part de positifs", pourcent(part_pos, 0))
+        c3.metric("Probabilité moyenne", pourcent(df['probabilité positif'].mean()))
 
         def barres(titre: str, comptes: pd.Series, couleurs: dict) -> None:
             """Petit graphique en barres horizontales, aux couleurs du thème."""
@@ -322,7 +332,7 @@ else:
                 html += (f'<div class="ligne-stat"><span>{nom}</span>'
                          f'<div class="barre" style="margin:0"><div style="width:{part:.0%};'
                          f'background:{couleurs.get(nom, T["accent"])}"></div></div>'
-                         f'<span>{nb} ({part:.0%})</span></div>')
+                         f'<span>{nb} ({pourcent(part, 0)})</span></div>')
             st.markdown(html, unsafe_allow_html=True)
 
         st.write("")

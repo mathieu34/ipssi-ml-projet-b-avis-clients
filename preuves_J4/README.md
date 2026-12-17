@@ -49,3 +49,49 @@ Réponse 422 `extra_forbidden` sur `body.label`, « Extra inputs are not permitt
 ### Bilan
 
 Les quatre cas donnent le résultat attendu par le TP (200 `positive` ; 422 trop court ; 422 `missing` ; 422 `extra_forbidden`). Les trois refus sont produits par la validation Pydantic, avant l'appel au modèle : aucun code n'est nécessaire dans `main.py` pour les 422.
+
+## 4.4 — Interface Streamlit connectée à l'API
+
+API lancée avec `uvicorn api.main:app` et interface avec `streamlit run webapp/app.py` (depuis `app/`). L'interface ne charge jamais le modèle : chaque résultat vient de `POST /predict`, et la fiche affichée (« Modèle », « Performance test ») vient de `GET /model-info` (bonus C4.1).
+
+### 1. Prédiction positive (4.4.a et 4.4.b)
+
+![Prédiction positive](4.4_1_prediction_positive.png)
+
+Avis d'exemple pré-rempli (4.4.a). Au clic, le résultat est affiché avec `st.metric` : sentiment « Positif », probabilité, badge de confiance, barre de probabilité et version du modèle (4.4.b). L'encadré bleu des limites du modèle est affiché en permanence (4.4.d).
+
+### 2. Prédiction négative, mode sombre
+
+![Prédiction négative en mode sombre](4.4_2_prediction_negative_mode_sombre.png)
+
+Avis clairement négatif classé « Négatif » (probabilité positive 0,0 %). L'interrupteur « Mode sombre » change uniquement l'affichage.
+
+### 3. Avertissement métier : texte trop court
+
+![Avertissement texte court](4.4_3_avertissement_texte_court.png)
+
+Un seul mot (`great`) : la prédiction est renvoyée, mais l'avertissement « prédiction peu fiable » de l'API (moins de 4 mots, 4.2.c) est affiché avec `st.warning`.
+
+### 4. Saisie refusée : 422 (4.4.c)
+
+![Saisie refusée](4.4_4_saisie_refusee_422.png)
+
+Texte `ok` (2 caractères) : l'API renvoie 422 et l'interface affiche le champ refusé (`body → text`) et la raison, sans planter.
+
+### 5. Historique de la session
+
+![Historique](4.4_5_historique.png)
+
+Les analyses de la session, la plus récente en haut. On retrouve deux limites vues au J3 (3.3.d) : l'avis neutre « It does the job… » est forcé dans la classe positive.
+
+### 6. Statistiques de la session
+
+![Statistiques](4.4_6_statistiques.png)
+
+Nombre d'avis analysés, part de positifs, probabilité moyenne, répartition des sentiments et des niveaux de confiance.
+
+### 7. API arrêtée : message clair (test T4.6, 4.4.c)
+
+![API arrêtée](4.4_7_api_arretee_T4.6.png)
+
+API arrêtée puis page rechargée : l'interface ne plante pas. Elle affiche « API injoignable » avec l'adresse et la commande de lancement, l'état « API hors ligne » et des cartes « Indisponible ».
