@@ -239,22 +239,5 @@ les hyperparamètres et le seuil, ainsi que l'environnement (<code>requirements.
 <li>Développer la détection de faux avis comme un projet distinct, avec des données annotées pour cela.</li>
 </ul>
 
-<!-- ============================================================ 8 -->
-<h2>8. Questions de recul (Jour 4)</h2>
-<p><span class="q">1. Pourquoi sérialiser le pipeline complet plutôt que le modèle seul ?</span>
-Parce que la prédiction dépend aussi de la préparation : le nettoyage, le vocabulaire et les poids IDF appris sur le train. Avec le modèle seul, l'API devrait refaire cette préparation <i>exactement</i> à l'identique.
-Au moindre écart, les prédictions seraient fausses sans aucune erreur visible. Le pipeline complet garantit que l'API applique la même transformation qu'à l'entraînement, à partir du texte brut saisi par l'utilisateur.</p>
-<p><span class="q">2. Différence entre 400 et 422 ?</span>
-<b>422</b> : la requête ne respecte pas le <b>contrat</b> (type, bornes, champ manquant ou en trop). Elle est refusée par Pydantic avant toute logique.
-<b>400</b> : la requête respecte le contrat, mais elle est refusée par une <b>règle métier</b> (par exemple, un texte valide mais dans une langue non prise en charge, si l'on ajoutait ce contrôle).</p>
-<p><span class="q">3. Pourquoi l'interface n'utilise-t-elle pas <code>joblib.load</code> ?</span>
-Pour séparer le front du back. Le modèle ne vit qu'à un seul endroit, l'API : on peut le mettre à jour sans toucher à l'interface, et toutes les applications clientes (web, mobile, autres services) obtiennent les mêmes prédictions,
-avec la même validation et les mêmes avertissements. L'interface reste légère et n'a pas besoin de scikit-learn.</p>
-<p><span class="q">4. Un exemple de data drift et de model drift pour votre projet ?</span>
-<b>Data drift</b> : arrivée d'avis plus courts écrits depuis un mobile, ou d'une nouvelle catégorie de produits avec un vocabulaire inconnu. <b>Model drift</b> : la polarité associée à certains mots change (« refund », ironie plus fréquente), et le recall négatif baisse. Voir la section 7.</p>
-<p><span class="q">5. Quels indicateurs surveilleriez-vous en production ?</span>
-La disponibilité, la latence et le taux d'erreurs 4xx/5xx ; la longueur des avis, la part de mots inconnus et le PSI ; la part d'avis prédits négatifs et la part d'avis ambigus ;
-et surtout le <b>recall des avis négatifs</b>, mesuré chaque mois sur un échantillon étiqueté, avec une alerte s'il passe sous 0,88.</p>
-
 </body>
 </html>
