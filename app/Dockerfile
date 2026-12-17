@@ -6,6 +6,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY api/ api/
 COPY webapp/ webapp/
+COPY .streamlit/ .streamlit/
 COPY models/ models/
 ENV PYTHONUNBUFFERED=1
 EXPOSE 8000 8501

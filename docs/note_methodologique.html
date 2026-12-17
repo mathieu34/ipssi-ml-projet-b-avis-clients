@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Note méthodologique — Projet B, polarité des avis clients</title>
+<style>
+@page { size: A4; margin: 15mm 16mm 15mm 16mm; }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: 9.6pt; line-height: 1.38; color: #1f2937; margin: 0; }
+h1 { font-size: 17pt; margin: 0 0 2pt; color: #111827; }
+.sous-titre { color: #4b5563; font-size: 10pt; margin: 0 0 4pt; }
+.meta { font-size: 8.6pt; color: #6b7280; border-bottom: 2px solid #4f46e5; padding-bottom: 6pt; margin-bottom: 8pt; }
+h2 { font-size: 12pt; color: #312e81; margin: 11pt 0 4pt; padding-bottom: 2pt; border-bottom: 1px solid #c7d2fe; break-after: avoid; }
+h3 { font-size: 10pt; margin: 7pt 0 2pt; color: #111827; break-after: avoid; }
+p { margin: 0 0 5pt; text-align: justify; }
+ul { margin: 0 0 5pt; padding-left: 14pt; }
+li { margin-bottom: 1.5pt; }
+table { border-collapse: collapse; width: 100%; margin: 3pt 0 7pt; font-size: 8.6pt; break-inside: avoid; }
+th { background: #eef2ff; color: #312e81; text-align: left; font-weight: 600; }
+th, td { border: 1px solid #d1d5db; padding: 2.5pt 5pt; vertical-align: top; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+tr.retenu td { background: #f0fdf4; font-weight: 600; }
+.cadre { border-left: 3px solid #4f46e5; background: #f5f7ff; padding: 4pt 8pt; margin: 4pt 0 7pt; break-inside: avoid; }
+.cadre p:last-child { margin-bottom: 0; }
+.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+.archi { display: flex; align-items: stretch; gap: 4pt; margin: 4pt 0 8pt; font-size: 8.3pt; break-inside: avoid; }
+.archi .bloc { flex: 1; border: 1px solid #a5b4fc; border-radius: 4pt; padding: 4pt 5pt; background: #f8faff; }
+.archi .bloc b { display: block; color: #312e81; margin-bottom: 1pt; }
+.archi .fleche { align-self: center; color: #4f46e5; font-weight: 700; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 8.6pt; background: #f3f4f6; padding: 0 2pt; border-radius: 2pt; }
+.petit { font-size: 8.4pt; color: #4b5563; }
+.q { font-weight: 600; color: #111827; }
+.saut { break-before: page; }
+</style>
+</head>
+<body>
+
+<h1>Note méthodologique — Polarité des avis clients</h1>
+<p class="sous-titre">Projet B « Review Intelligence » · Module Intelligence Artificielle — Machine Learning · IPSSI</p>
+<p class="meta">Équipe : Mathieu, Navid et Meddy · Décembre 2026 · Dépôt : github.com/mathieu34/ipssi-ml-projet-b-avis-clients ·
+Modèle en service : TF-IDF (1-2 grammes) + régression logistique, version 1.0.0</p>
+
+<!-- ============================================================ 1 -->
+<h2>1. Contexte et problématique</h2>
+<p><b>Besoin.</b> Une plateforme de vente en ligne reçoit un grand volume d'avis clients. La <b>direction de l'expérience client</b> veut repérer
+automatiquement les avis négatifs pour <b>traiter en priorité les clients mécontents</b>, et suivre la part d'avis négatifs comme indicateur de satisfaction.</p>
+<p><b>Question de Machine Learning.</b> Quelle est la probabilité qu'un avis soit négatif ? C'est un problème <b>supervisé</b> de <b>classification binaire</b>.
+La cible <code>label</code> vaut 0 pour un avis négatif (1 ou 2 étoiles) et 1 pour un avis positif (4 ou 5 étoiles). Elle est déduite de la note donnée par le client, et non d'une lecture du texte.</p>
+<p><b>Coût des erreurs</b> (convention : la classe « positive » est l'avis positif).</p>
+<ul>
+<li><b>Faux positif</b> : un avis négatif classé positif. Un client mécontent n'est pas repéré : son problème n'est pas traité, il risque de partir, et la satisfaction est surestimée. <b>C'est l'erreur la plus coûteuse.</b></li>
+<li><b>Faux négatif</b> : un avis positif classé négatif. Le service client lit un avis pour rien : du temps perdu, sans conséquence pour le client.</li>
+</ul>
+<p><b>Métriques.</b> L'<b>accuracy</b> est la métrique principale : elle est lisible, car les classes sont équilibrées (50 / 50). Elle est complétée par le <b>recall de la classe négative</b>
+(part des avis négatifs effectivement repérés), qui est l'indicateur métier. Le F1 et le ROC AUC sont suivis en complément.</p>
+
+<!-- ============================================================ 2 -->
+<h2>2. Données</h2>
+<table>
+<tr><th style="width:20%">Source</th><td>Hugging Face <code>fancyzhx/amazon_polarity</code> (Zhang, Zhao, LeCun, 2015 ; avis collectés par McAuley et Leskovec, 2013) — https://huggingface.co/datasets/fancyzhx/amazon_polarity — <b>licence Apache 2.0</b></td></tr>
+<tr><th>Échantillon</th><td>30 000 avis (15 000 négatifs, 15 000 positifs), tirés de façon stratifiée (graine 42) dans le split de test d'origine (400 000 avis). Fichier <code>data/processed/projet_B/amazon_reviews_30k.csv</code>, non versionné ; son empreinte SHA-256 est enregistrée dans la fiche du modèle.</td></tr>
+<tr><th>Granularité</th><td><b>Une ligne = un avis</b> en anglais : titre (<code>title</code>), texte (<code>content</code>, 40 à 1 003 caractères, tronqué vers 1 000) et polarité (<code>label</code>). Il n'y a pas d'identifiant client ni produit, et pas de catégorie de produit.</td></tr>
+</table>
+<p><b>Qualité (J1).</b> 2 titres manquants (remplacés par une chaîne vide) ; aucun texte vide ; aucun doublon exact ; 2 contenus répétés (conservés, impact négligeable) ; 7 avis de moins de 10 mots (conservés).
+Les longueurs sont proches entre les classes (77 mots en moyenne pour les négatifs contre 71 pour les positifs) : la longueur seule n'est pas discriminante. Seuls 5 avis dépassent le seuil de l'écart interquartile (199 mots) ; ce sont des avis normaux, conservés.</p>
+<p><b>Préparation.</b> Texte = <code>title + ". " + content</code>. Nettoyage : minuscules, URL retirées, ponctuation retirée, apostrophes conservées.
+Les <b>mots vides ne sont pas supprimés</b> : « not » fait partie de la liste standard, et le retirer inverserait le sens (« not good » deviendrait « good »).
+Les <b>bigrammes</b> capturent les expressions (« waste of », « not worth », « love it »). Le TF-IDF compte 68 141 termes sur le corpus.</p>
+<p style="text-align:left"><b>Fichiers dérivés.</b> <code>outputs/J1/dataset_clean.csv</code>, <code>outputs/J1/tableau_qualite.csv</code>, <code>outputs/J2/tableau_comparatif.csv</code>, <code>outputs/J2/segments.csv</code>,
+<code>outputs/J3/comparaison_ml_dl.csv</code>, <code>app/models/model.joblib</code> et <code>model.json</code>.</p>
+<p><b>Limites des données.</b> Anglais uniquement. Pas de classe neutre (avis 3 étoiles exclus). L'étiquette vient de la note et non du texte (ironie, avis mitigé, note portant sur la livraison).
+Échantillon équilibré, alors que la proportion réelle d'avis négatifs sur une plateforme est probablement plus faible. Sans identifiant, on ne peut pas empêcher qu'un même client soit à la fois en train et en test.
+Enfin, <b>aucune information sur l'authenticité</b> : ces données ne permettent pas de détecter les faux avis.</p>
+
+<!-- ============================================================ 3 -->
+<h2>3. Démarche</h2>
+<p><b>Protocole.</b> Découpage stratifié <b>60 / 20 / 20</b> (train 18 000, validation 6 000, test 6 000 ; graine 42). Le prétraitement est toujours dans un <code>Pipeline</code> : le TF-IDF est appris
+sur les données d'entraînement uniquement. Au J1, nous avons montré qu'un TF-IDF appris sur tout le corpus connaît 199 358 termes contre 131 391 sur le train seul : <b>67 967 termes</b> proviendraient de la
+validation et du test, ce qui est une <b>fuite de données</b>. Le <b>test est resté fermé</b> jusqu'à l'évaluation finale (J3, étape 3.3), et il n'a été ouvert qu'une seule fois.</p>
+<ul>
+<li><b>J1 — Référence.</b> <code>DummyClassifier</code> (classe majoritaire) : accuracy 0,500. Premier pipeline TF-IDF + régression logistique : 0,888 en validation.</li>
+<li><b>J2 — Comparaison.</b> Naive Bayes, régression logistique et SVM linéaire, avec le même TF-IDF (1-2 grammes, <code>min_df=2</code>, <code>sublinear_tf</code>), évalués sur la validation.
+<b>Courbe de complexité</b> de la régression logistique : C de 0,001 à 100. Analyse non supervisée complémentaire : TF-IDF → SVD (50 composantes) → K-Means (k = 6), contrôlé par un clustering hiérarchique de Ward.</li>
+<li><b>J3 — Validation et optimisation.</b> <b>Validation croisée</b> stratifiée à 5 plis sur le jeu de développement (train + validation, 24 000 avis). <code>RandomizedSearchCV</code> (8 combinaisons, 3 plis)
+sur C ∈ {1, 2, 4, 8, 16}, <code>ngram_range</code> et <code>min_df</code>. <b>Seuil</b> choisi sur des probabilités hors-échantillon (<code>cross_val_predict</code>). Évaluation finale sur le test, avec un
+<b>intervalle de confiance par bootstrap</b> (1 000 tirages). Réseau de neurones (MLP Keras) comparé avec le même protocole.</li>
+</ul>
+
+<!-- ============================================================ 4 -->
+<h2>4. Résultats</h2>
+<div class="deux">
+<div>
+<h3>Comparaison sur la validation (J2)</h3>
+<table>
+<tr><th>Modèle</th><th class="n">Accuracy</th><th class="n">F1</th><th class="n">AUC</th><th class="n">F1 train</th></tr>
+<tr><td>SVM linéaire</td><td class="n">0,898</td><td class="n">0,899</td><td class="n">0,964</td><td class="n">0,997</td></tr>
+<tr class="retenu"><td>Régression logistique</td><td class="n">0,896</td><td class="n">0,896</td><td class="n">0,963</td><td class="n">0,990</td></tr>
+<tr><td>Naive Bayes</td><td class="n">0,879</td><td class="n">0,878</td><td class="n">0,950</td><td class="n">0,970</td></tr>
+<tr><td>Dummy</td><td class="n">0,500</td><td class="n">—</td><td class="n">0,500</td><td class="n">—</td></tr>
+</table>
+</div>
+<div>
+<h3>Validation croisée, 5 plis (J3)</h3>
+<table>
+<tr><th>Modèle</th><th class="n">Accuracy</th><th class="n">Acc. train</th></tr>
+<tr><td>SVM linéaire</td><td class="n">0,903 ± 0,003</td><td class="n">0,996</td></tr>
+<tr class="retenu"><td>Régression logistique</td><td class="n">0,900 ± 0,003</td><td class="n">0,989</td></tr>
+<tr><td>Naive Bayes</td><td class="n">0,880 ± 0,006</td><td class="n">0,970</td></tr>
+</table>
+<p class="petit">L'écart SVM / logistique (0,003) vaut un écart-type des plis : il n'est <b>pas établi</b>. L'écart avec Naive Bayes (≈ 0,02, soit 3 à 4 écarts-types) l'est.</p>
+</div>
+</div>
+<p><b>Complexité (J2).</b> Pour C entre 0,001 et 0,1, le modèle est en sous-apprentissage (C = 0,001 : train 0,864, validation 0,844). Pour C ≥ 10, il est en surapprentissage (train 1,000, validation plafonnée vers 0,897).
+<b>Optimisation (J3)</b> : meilleur réglage <b>n-grammes (1, 2), <code>min_df</code> = 3, C = 8</b>, avec une accuracy de 0,898 en validation croisée.</p>
+
+<div class="deux">
+<div>
+<h3>Évaluation finale sur le test (seuil 0,5)</h3>
+<table>
+<tr><th></th><th class="n">Prédit négatif</th><th class="n">Prédit positif</th></tr>
+<tr><th>Vraiment négatif</th><td class="n">VN = 2 725</td><td class="n">FP = 275</td></tr>
+<tr><th>Vraiment positif</th><td class="n">FN = 308</td><td class="n">VP = 2 692</td></tr>
+</table>
+<table>
+<tr><th class="n">Accuracy</th><th class="n">Precision</th><th class="n">Recall</th><th class="n">F1</th><th class="n">AUC</th><th class="n">Recall nég.</th></tr>
+<tr class="retenu"><td class="n">0,903</td><td class="n">0,907</td><td class="n">0,897</td><td class="n">0,902</td><td class="n">0,965</td><td class="n">0,908</td></tr>
+</table>
+<p class="petit"><b>Incertitude</b> : IC 95 % de l'accuracy par bootstrap = <b>[0,895 ; 0,910]</b>. Les métriques sont recalculées à la main à partir de la matrice de confusion, puis vérifiées avec scikit-learn.</p>
+</div>
+<div>
+<h3>Machine Learning contre Deep Learning (validation)</h3>
+<table>
+<tr><th>Modèle</th><th class="n">Acc.</th><th class="n">F1</th><th class="n">AUC</th><th class="n">Durée</th></tr>
+<tr class="retenu"><td>Logistique optimisée</td><td class="n">0,898</td><td class="n">0,899</td><td class="n">0,963</td><td class="n">9,0 s</td></tr>
+<tr><td>MLP (64, dropout 0,5)</td><td class="n">0,887</td><td class="n">0,887</td><td class="n">0,957</td><td class="n">18,3 s</td></tr>
+<tr><td>Naive Bayes</td><td class="n">0,879</td><td class="n">0,878</td><td class="n">0,950</td><td class="n">4,4 s</td></tr>
+</table>
+<p class="petit">MLP : entrée de 5 000 termes, couche cachée de 64 neurones (ReLU), Dropout 0,5, sortie sigmoïde, soit <b>320 129 paramètres</b>.
+L'EarlyStopping arrête l'entraînement après 7 epochs et garde l'epoch 4. Un réseau surdimensionné (256-256-128, 1,4 million de paramètres) sans régularisation surapprend dès l'epoch 1.</p>
+</div>
+</div>
+<p><b>Courbe d'apprentissage.</b> L'accuracy de validation passe de 0,848 (1 600 avis) à 0,898 (16 000 avis) sans atteindre de plateau, et l'écart train / validation se réduit (0,15 → 0,10) :
+<b>plus de données aideraient encore</b>. <b>Phrases difficiles</b> (probabilité « positif ») : « not bad at all » 0,04 (litote mal classée) ; « Great, it broke on the first day. » 0,49 (ironie, à la limite) ;
+« It does the job. » 1,00 (avis neutre forcé en positif) ; « Do not buy this » 0,00 et « Absolutely love it » 1,00 (bien classés).</p>
+<p><b>Segmentation (non supervisée, J2).</b> Six thèmes, du plus urgent au moins urgent :</p>
+<ul>
+<li><b>Produits (avis généraux)</b> : 2 206 avis, 39 % de positifs. Priorité n°1.</li>
+<li><b>Objets et appareils</b> : 8 635 avis, 44 % de positifs.</li>
+<li><b>Films</b> : 2 087 avis, 48 % de positifs.</li>
+<li><b>Jeux et DVD</b> : 6 886 avis, 53 % de positifs.</li>
+<li><b>Livres</b> : 6 587 avis, 54 % de positifs.</li>
+<li><b>Musique</b> : 3 599 avis, 62 % de positifs.</li>
+</ul>
+<p>Le clustering de Ward confirme quatre de ces thèmes (66 à 86 % de concordance), mais fusionne les deux segments « produits ». La silhouette est faible (≈ 0,09), car les thèmes se chevauchent. Ces segments décrivent une <b>association</b>, pas une cause.</p>
+
+<!-- ============================================================ 5 -->
+<h2>5. Modèle retenu</h2>
+<div class="cadre"><p><b>Régression logistique</b> sur TF-IDF de mots et bigrammes (<code>min_df</code> = 3, <code>sublinear_tf</code>), <b>C = 8</b>, <b>seuil = 0,5</b>, entraînée sur les 24 000 avis du jeu de développement.</p></div>
+<p><b>Justification multicritère.</b></p>
+<ul>
+<li><b>Performance</b> : à égalité statistique avec le SVM linéaire (validation croisée), nettement au-dessus de Naive Bayes, du MLP et de la référence naïve (+40 points).</li>
+<li><b>Besoin métier</b> : elle fournit une <b>probabilité</b> (<code>predict_proba</code>), ce que le SVM linéaire ne fait pas. On peut ainsi choisir un seuil, trier les avis du plus au moins négatif et signaler les cas ambigus.</li>
+<li><b>Interprétabilité</b> : ses coefficients sont lisibles. Les mots qui poussent vers « positif » sont <i>great, excellent, perfect, love</i> ; ceux qui poussent vers « négatif » sont <i>not, waste, poor, disappointed, worst</i>.</li>
+<li><b>Robustesse</b> : elle surapprend un peu moins que le SVM (accuracy train 0,989 contre 0,996).</li>
+<li><b>Coût</b> : elle s'entraîne en quelques secondes sur un processeur, ce qui la rend simple à ré-entraîner et à maintenir.</li>
+</ul>
+<p><b>Seuil.</b> La règle métier est de détecter <b>au moins 90 % des avis négatifs</b>, en prenant le plus petit seuil qui atteint cet objectif sur les probabilités hors-échantillon. Cette règle donne <b>0,50</b>.
+Le seuil qui maximise le F1 (0,44) ne donne qu'un recall négatif de 0,880, contre 0,902 à 0,50 : environ 260 clients mécontents de plus sont rattrapés, pour une accuracy identique (0,901).
+Monter à 0,67 détecterait 95 % des négatifs, mais au prix de 2 170 fausses alertes. Aucun seuil ne corrige à la fois l'ironie et les litotes, qui tirent dans des sens opposés.
+Les <b>avis ambigus</b> (probabilité entre 0,4 et 0,6, soit 7,4 % des avis) sont signalés pour une relecture humaine.</p>
+<p><b>Interprétation prudente.</b> Les coefficients montrent les mots que le modèle <i>utilise</i> pour prédire, pas les <i>causes</i> de la satisfaction des clients. Ils dépendent de ce jeu d'avis et de ce réglage.</p>
+
+<!-- ============================================================ 6 -->
+<h2>6. Industrialisation</h2>
+<div class="archi">
+<div class="bloc"><b>train_model.py</b>données → découpage du J3 → pipeline → évaluation unique sur le test</div>
+<div class="fleche">→</div>
+<div class="bloc"><b>models/</b><code>model.joblib</code> (pipeline complet)<br><code>model.json</code> (fiche)</div>
+<div class="fleche">→</div>
+<div class="bloc"><b>API FastAPI</b><code>/health</code>, <code>POST /predict</code>, <code>/model-info</code><br>validation Pydantic</div>
+<div class="fleche">←</div>
+<div class="bloc"><b>Interface Streamlit</b>saisie, résultat, historique, statistiques ; <i>appelle l'API</i></div>
+</div>
+<ul>
+<li><b>Entraînement reproductible (4.1)</b> : le script <code>train_model.py</code> reproduit exactement le découpage du J3 (graine 42) et retrouve les <b>mêmes métriques de test</b>
+(0,9028 / 0,9073 / 0,8973 / 0,9023 / 0,9653). On sérialise le <b>pipeline complet</b> : le nettoyage (<code>preprocessor=nettoyer</code>), le TF-IDF et le modèle. La fonction de nettoyage est dans un module
+importable (<code>api/features.py</code>), car joblib n'enregistre que son nom. Le pipeline a été rechargé sans erreur dans un autre processus.
+La fiche <code>model.json</code> contient la version, la date (UTC), les versions de Python et de scikit-learn, l'empreinte SHA-256 des données, les variables attendues, le seuil, les métriques et les limites.</li>
+<li><b>Contrat et prédiction (4.2)</b> : <code>PredictionInput</code> accepte un champ <code>text</code> de 3 à 5 000 caractères. Un validateur refuse un texte composé uniquement d'espaces, et les champs inconnus sont refusés (<code>extra="forbid"</code>).
+La réponse contient <code>sentiment</code>, <code>positive_probability</code>, <code>model_version</code> et <code>warnings</code>. Les avertissements métier signalent un texte de moins de 4 mots (« prédiction peu fiable ») et une probabilité entre 0,4 et 0,6 (« avis ambigu »).</li>
+<li><b>Erreurs (4.3)</b> : 422 pour une requête hors contrat (produit automatiquement par Pydantic) ; 503 si le modèle est absent ; 500 générique, la trace complète étant écrite uniquement dans les journaux du serveur.
+La recette manuelle dans <code>/docs</code> couvre une requête valide, une valeur hors bornes, un champ manquant et un champ en trop (captures dans <code>preuves_J4/</code>).</li>
+<li><b>Interface (4.4)</b> : séparation front / back, l'interface ne charge jamais le modèle. Le résultat est affiché avec <code>st.metric</code>, avec un badge de confiance et les avertissements.
+Les limites du modèle sont affichées en permanence. Un message clair apparaît si l'API est injoignable, et les champs refusés sont affichés en cas de 422.
+L'interface offre aussi un historique et des statistiques de session, ainsi qu'un mode sombre.</li>
+<li><b>Tests (4.5)</b> : <code>pytest</code> avec <code>TestClient</code> donne <b>10 tests verts</b> (prédiction valide, bornes, champ manquant, champ en trop, cohérence métier) et 1 test ignoré (bonus de l'interface).
+<b>Reproductibilité</b> : graine fixe, versions figées dans <code>requirements.txt</code>, empreinte des données, code versionné sous Git, commandes documentées dans le README.</li>
+</ul>
+
+<!-- ============================================================ 7 -->
+<h2>7. Limites et MLOps</h2>
+<p><b>Biais et limites.</b> L'étiquette vient de la note et non du texte. Le modèle ne comprend ni l'ironie, ni les litotes, ni le contexte (sac de mots). Il force les avis neutres dans une classe et ne traite que l'anglais.
+Les produits ou les styles d'écriture peu représentés dans l'échantillon (catégories, avis très courts) sont moins bien traités. <b>Il ne détecte pas les faux avis.</b> Il reste un outil d'<b>aide au tri</b>, sous contrôle humain.</p>
+<p><b>Options de déploiement.</b></p>
+<ul>
+<li><b>Serveur</b> : une machine virtuelle avec <code>uvicorn</code> derrière un proxy (nginx) et un service système. C'est simple, mais la mise à l'échelle et les mises à jour sont manuelles.</li>
+<li><b>Conteneur</b> : le <code>Dockerfile</code> et le <code>docker-compose.yml</code> fournis lancent l'API et l'interface dans deux conteneurs. L'environnement est identique partout et le retour arrière est facile.</li>
+<li><b>Cloud</b> : l'image déployée sur un service de conteneurs géré (Google Cloud Run, Azure Container Apps, AWS ECS), avec mise à l'échelle automatique.</li>
+</ul>
+<p>Pour ce projet, nous recommandons le <b>conteneur</b> déployé sur un <b>service géré</b>.</p>
+<p><b>Indicateurs à surveiller en production.</b></p>
+<ul>
+<li><b>Service</b> : disponibilité, latence, taux de réponses 4xx et 5xx.</li>
+<li><b>Données d'entrée</b> : longueur des avis, part de mots inconnus du vocabulaire TF-IDF, part de textes non anglais, et <b>PSI</b> sur ces variables entre l'entraînement et les requêtes reçues (moins de 0,1 : stable ; plus de 0,25 : dérive).</li>
+<li><b>Sorties</b> : distribution des probabilités, part d'avis prédits négatifs, part d'avis ambigus (7,4 % à l'origine).</li>
+<li><b>Performance</b> : chaque mois, accuracy et <b>recall des avis négatifs</b> sur un échantillon d'avis récents dont la note est connue (0,908 au départ).</li>
+</ul>
+<p><b>À versionner.</b> Le code (Git), les <b>données d'entraînement</b> (empreinte SHA-256, ou outil dédié comme DVC), le <b>modèle</b> (<code>model.joblib</code> avec un numéro de version et sa fiche <code>model.json</code>),
+les hyperparamètres et le seuil, ainsi que l'environnement (<code>requirements.txt</code>, image Docker). Chaque prédiction journalisée doit pouvoir être reliée à une version de modèle.</p>
+<p><b>Conditions de ré-entraînement.</b></p>
+<ul>
+<li>Le recall négatif passe sous 0,88 sur l'échantillon de contrôle.</li>
+<li>Le PSI d'une variable d'entrée dépasse 0,25.</li>
+<li>Une nouvelle catégorie de produits ou une nouvelle langue apparaît.</li>
+<li>En tout état de cause, une fois par trimestre avec les avis récents.</li>
+</ul>
+<p>Le nouveau modèle n'est mis en service que s'il fait au moins aussi bien que l'ancien sur un test commun.</p>
+<p><b>Exemples pour notre projet.</b></p>
+<ul>
+<li><b>Data drift</b> : la plateforme ouvre une catégorie « objets connectés » ou les clients écrivent depuis leur mobile. Les avis deviennent plus courts, avec un nouveau vocabulaire (« app », « pairing », « firmware ») absent du TF-IDF. La distribution des entrées change, et la part de mots inconnus et d'avis courts augmente.</li>
+<li><b>Model drift</b> : la relation entre les mots et la polarité évolue. Un mot neutre devient péjoratif après un problème médiatisé (« recall », « refund »). Le sarcasme se répand aussi (« great, another update that breaks everything »). Le modèle, figé sur les avis de 2013, voit son recall négatif baisser sans que la distribution des entrées change beaucoup : seule la mesure sur des avis étiquetés le révèle.</li>
+</ul>
+<p><b>Perspectives.</b></p>
+<ul>
+<li>Utiliser davantage de données : la courbe d'apprentissage n'a pas atteint de plateau.</li>
+<li>Ajouter une classe neutre.</li>
+<li>Tester un modèle de langue pré-entraîné (de type DistilBERT) pour mieux gérer l'ironie et la négation, en comparant son gain à son coût.</li>
+<li>Utiliser un modèle multilingue.</li>
+<li>Développer la détection de faux avis comme un projet distinct, avec des données annotées pour cela.</li>
+</ul>
+
+<!-- ============================================================ 8 -->
+<h2>8. Questions de recul (Jour 4)</h2>
+<p><span class="q">1. Pourquoi sérialiser le pipeline complet plutôt que le modèle seul ?</span>
+Parce que la prédiction dépend aussi de la préparation : le nettoyage, le vocabulaire et les poids IDF appris sur le train. Avec le modèle seul, l'API devrait refaire cette préparation <i>exactement</i> à l'identique.
+Au moindre écart, les prédictions seraient fausses sans aucune erreur visible. Le pipeline complet garantit que l'API applique la même transformation qu'à l'entraînement, à partir du texte brut saisi par l'utilisateur.</p>
+<p><span class="q">2. Différence entre 400 et 422 ?</span>
+<b>422</b> : la requête ne respecte pas le <b>contrat</b> (type, bornes, champ manquant ou en trop). Elle est refusée par Pydantic avant toute logique.
+<b>400</b> : la requête respecte le contrat, mais elle est refusée par une <b>règle métier</b> (par exemple, un texte valide mais dans une langue non prise en charge, si l'on ajoutait ce contrôle).</p>
+<p><span class="q">3. Pourquoi l'interface n'utilise-t-elle pas <code>joblib.load</code> ?</span>
+Pour séparer le front du back. Le modèle ne vit qu'à un seul endroit, l'API : on peut le mettre à jour sans toucher à l'interface, et toutes les applications clientes (web, mobile, autres services) obtiennent les mêmes prédictions,
+avec la même validation et les mêmes avertissements. L'interface reste légère et n'a pas besoin de scikit-learn.</p>
+<p><span class="q">4. Un exemple de data drift et de model drift pour votre projet ?</span>
+<b>Data drift</b> : arrivée d'avis plus courts écrits depuis un mobile, ou d'une nouvelle catégorie de produits avec un vocabulaire inconnu. <b>Model drift</b> : la polarité associée à certains mots change (« refund », ironie plus fréquente), et le recall négatif baisse. Voir la section 7.</p>
+<p><span class="q">5. Quels indicateurs surveilleriez-vous en production ?</span>
+La disponibilité, la latence et le taux d'erreurs 4xx/5xx ; la longueur des avis, la part de mots inconnus et le PSI ; la part d'avis prédits négatifs et la part d'avis ambigus ;
+et surtout le <b>recall des avis négatifs</b>, mesuré chaque mois sur un échantillon étiqueté, avec une alerte s'il passe sous 0,88.</p>
+
+</body>
+</html>
