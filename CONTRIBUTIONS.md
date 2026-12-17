@@ -30,5 +30,6 @@
 - Activité 4.2 : Mathieu + Navid 
 - Activité 4.3 : Mathieu + Navid
 - Activité 4.4 : Meddy
-- Activité 4.5 : 
+- Activité 4.5 : Navid ; Mathieu pour la partie 4.5.f bonus
 - Activité 4.6 : Meddy (README, note méthodologique, réflexion MLOps)
+- Questions de recul : Mathieu
