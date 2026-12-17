@@ -96,6 +96,10 @@ Nombre d'avis analysés, part de positifs, probabilité moyenne, répartition de
 
 API arrêtée puis page rechargée : l'interface ne plante pas. Elle affiche « API injoignable » avec l'adresse et la commande de lancement, l'état « API hors ligne » et des cartes « Indisponible ».
 
+## 4.5 — Tests automatisés (`pytest.txt`)
+
+Sortie complète de `pytest -q -p no:asyncio`, lancé depuis `app/` : [`pytest.txt`](pytest.txt). Résultat : **11 passed** (tests 4.5.a à 4.5.f, bonus compris), ce qui dépasse le minimum de 6 tests verts exigé (T4.6). Le seul avertissement est une dépréciation interne à Starlette (`httpx`), sans lien avec notre code.
+
 ## 4.5.f (bonus) — Test de l'interface sans navigateur
 
 Test `app/tests/test_webapp.py::test_webapp_api_arretee`, lancé depuis `app/` avec `pytest -q -p no:asyncio tests/test_webapp.py`. L'option `-p no:asyncio` désactive le plugin `pytest-asyncio` 0.23.6, présent dans l'environnement mais incompatible avec pytest 9.2.0. Le projet ne l'utilise pas.
