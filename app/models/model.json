@@ -1,0 +1,26 @@
+{
+  "model_name": "sentiment-avis-amazon-tfidf-logreg",
+  "model_version": "1.0.0",
+  "created_at_utc": "2026-12-17T10:51:55+00:00",
+  "python_version": "3.11.9",
+  "sklearn_version": "1.9.1",
+  "random_state": 42,
+  "training_data": "data/processed/projet_B/amazon_reviews_30k.csv",
+  "training_data_sha256": "c12900144f7628475e47064e9885e3fbcbe2c81545d1129ebf4e0c646b2208a6",
+  "features": [
+    "text"
+  ],
+  "decision_threshold": 0.5,
+  "test_metrics": {
+    "accuracy": 0.9028,
+    "precision": 0.9073,
+    "recall": 0.8973,
+    "f1": 0.9023,
+    "roc_auc": 0.9653
+  },
+  "limits": [
+    "classe la polarité (positif / négatif) : ne détecte pas les faux avis",
+    "entraîné sur des avis Amazon en anglais uniquement",
+    "ironie, double négation et avis neutres mal gérés (sac de mots)"
+  ]
+}
