@@ -1,5 +1,7 @@
 # Preuves du Jour 4
 
+> Les tâches du J4 ont été réparties entre plusieurs membres du groupe, qui ont travaillé en parallèle. Ces captures ont été faites sur la version locale de l'un d'eux, avant la fusion. Le code fusionné et le modèle produit par `train_model.py` (4.1) donnent les mêmes résultats. Seuls deux détails diffèrent : l'exemple du schéma (`"This product is amazing and I love it!"`) et `model_version: "1.0.0"`.
+
 ## 4.2.a — Contrat d'entrée affiché dans /docs
 
 ![Schéma PredictionInput](4.2.a_schema_PredictionInput.png)
@@ -21,7 +23,7 @@ API lancée avec `uvicorn api.main:app --reload` (depuis `app/`), requêtes envo
 
 Corps : l'exemple du schéma, `{"text": "Great product, works exactly as described."}`.
 Réponse 200 au format `PredictionOutput` : `sentiment: "positive"`, `positive_probability: 0.9995`, `warnings: []` (texte de plus de 4 mots, probabilité hors de la zone ambiguë 0,4–0,6).
-`model_version: "absent"` : capture faite avec une copie provisoire du modèle du J3, avant la génération de `models/model.json` par `train_model.py`. Recette rejouée depuis avec le modèle de `train_model.py` et l'exemple actuel du schéma (`"This product is amazing and I love it!"`) : 200, `positive`, `positive_probability: 0.9992`, `model_version: "1.0.0"`, `warnings: []`.
+`model_version: "absent"` : capture faite avec une copie provisoire du modèle du J3, avant la génération de `models/model.json` par `train_model.py`.
 
 ### 2. Valeur hors bornes → 422
 
