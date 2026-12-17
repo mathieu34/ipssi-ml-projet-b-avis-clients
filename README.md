@@ -128,9 +128,10 @@ Si l'API n'est pas lancée, l'interface l'indique clairement sans planter.
 
 ```bash
 pytest -q
+pytest -q -p no:asyncio   # si une ancienne version de pytest-asyncio fait planter pytest au chargement
 ```
 
-Résultat : `10 passed, 1 skipped` (le test ignoré est le bonus 4.5.f). Sortie complète : [`preuves_J4/pytest.txt`](preuves_J4/pytest.txt).
+Résultat : `11 passed` (tests 4.5.a à 4.5.f, bonus compris). Sortie complète : [`preuves_J4/pytest.txt`](preuves_J4/pytest.txt).
 
 ## Exemple de requête
 
