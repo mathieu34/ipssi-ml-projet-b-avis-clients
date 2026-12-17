@@ -95,3 +95,21 @@ Nombre d'avis analysés, part de positifs, probabilité moyenne, répartition de
 ![API arrêtée](4.4_7_api_arretee_T4.6.png)
 
 API arrêtée puis page rechargée : l'interface ne plante pas. Elle affiche « API injoignable » avec l'adresse et la commande de lancement, l'état « API hors ligne » et des cartes « Indisponible ».
+
+## 4.5.f (bonus) — Test de l'interface sans navigateur
+
+Test `app/tests/test_webapp.py::test_webapp_api_arretee`, lancé depuis `app/` avec `pytest -q -p no:asyncio tests/test_webapp.py`. L'option `-p no:asyncio` désactive le plugin `pytest-asyncio` 0.23.6, présent dans l'environnement mais incompatible avec pytest 9.2.0. Le projet ne l'utilise pas.
+
+Principe :
+- `monkeypatch.setenv("API_URL", "http://127.0.0.1:9")` fait pointer l'interface vers un port toujours fermé : on simule une API arrêtée, quel que soit l'état de la machine ;
+- `AppTest.from_file(APP, default_timeout=30).run()` exécute `webapp/app.py` sans navigateur. L'interface appelle `/health` dès le chargement, donc aucun clic n'est nécessaire ;
+- `assert not at.exception` vérifie que l'interface ne plante pas ;
+- `assert any("injoignable" in e.value for e in at.error)` vérifie qu'un message d'erreur clair est affiché.
+
+![Test 4.5.f avant la 4.4.c](4.5.f_test_webapp_avant_4.4.c.png)
+
+**Avant la 4.4.c, le test échouait, comme attendu** (capture ci-dessus). Le test a été écrit en parallèle de l'interface. À ce moment, l'appel `requests` vers le port 9 levait une `ConnectionRefusedError` que rien n'attrapait : l'interface plantait, et `assert not at.exception` l'a détecté. Le test remplit donc bien son rôle : il échoue quand l'interface ne gère pas l'API arrêtée.
+
+![Test 4.5.f après la 4.4.c](4.5.f_test_webapp_apres_4.4.c.png)
+
+**Après la fusion avec la 4.4.c, le test passe** (`1 passed`). `appeler_api` attrape maintenant `requests.exceptions.RequestException` et affiche « API injoignable à l'adresse … » avec la commande de lancement. Avec ce test, la suite complète `pytest -q -p no:asyncio` donne **11 passed** (tests 4.5.a à 4.5.f), le résultat de la correction de référence.

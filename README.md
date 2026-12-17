@@ -178,6 +178,6 @@ docker compose down --rmi local      # arrêt et nettoyage
 
 ## Documents
 
-- [`note_methodologique.pdf`](note_methodologique.pdf) : contexte, données, démarche, résultats, modèle retenu, industrialisation, limites et MLOps.
+- [`note_methodologique.pdf`](note_methodologique.pdf) : contexte, données, démarche, résultats, modèle retenu, industrialisation, limites et MLOps, questions de recul.
 - [`preuves_J4/README.md`](preuves_J4/README.md) : captures commentées de l'API (`/docs`) et de l'interface.
 - [`CONTRIBUTIONS.md`](CONTRIBUTIONS.md) : répartition du travail.

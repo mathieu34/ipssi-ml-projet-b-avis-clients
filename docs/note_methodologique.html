@@ -239,5 +239,23 @@ les hyperparamètres et le seuil, ainsi que l'environnement (<code>requirements.
 <li>Développer la détection de faux avis comme un projet distinct, avec des données annotées pour cela.</li>
 </ul>
 
+<!-- ============================================================ 8 -->
+<h2>8. Questions de recul (Jour 4)</h2>
+<p><span class="q">1. Pourquoi sérialiser le pipeline complet plutôt que le modèle seul ?</span>
+L'API reçoit le <b>texte brut</b> saisi par l'utilisateur. Le pipeline contient à la fois la préparation (nettoyage, vocabulaire et poids IDF appris sur le train) et le modèle.
+L'API applique donc exactement la transformation de l'entraînement, sans la réécrire. Avec le modèle seul, le moindre écart de préparation fausserait les prédictions sans aucune erreur visible.</p>
+<p><span class="q">2. Différence entre 400 et 422 ?</span>
+<b>422</b> : la requête ne respecte pas le <b>contrat</b> (texte de moins de 3 caractères, champ manquant, champ en trop). FastAPI la renvoie automatiquement quand Pydantic refuse la requête, avant toute prédiction.
+<b>400</b> : la requête respecte le contrat mais est refusée par une <b>règle métier</b>, levée explicitement par le code. Le projet B n'en a pas : un texte court ou ambigu reçoit une prédiction (200) accompagnée d'un avertissement, et non un refus.</p>
+<p><span class="q">3. Pourquoi l'interface n'utilise-t-elle pas <code>joblib.load</code> ?</span>
+Pour séparer le front du back : le modèle vit à un <b>seul endroit</b>, l'API. On peut le mettre à jour sans toucher à l'interface, et tous les clients (WebApp, CRM, traitement par lot) obtiennent les mêmes prédictions, avec la même validation et les mêmes avertissements.
+L'interface reste légère, ce qui compte d'autant plus que Streamlit ré-exécute tout le script à chaque interaction.</p>
+<p><span class="q">4. Un exemple de data drift et de model drift pour notre projet ?</span>
+<b>Data drift</b> (les entrées changent) : avis plus courts écrits sur mobile, en langage SMS ou avec des emojis, ou nouvelle catégorie de produits au vocabulaire absent du TF-IDF.
+<b>Model drift</b> (le lien entre le texte et la polarité change) : un mot change de polarité (« refund » devient péjoratif) ou l'ironie se répand, et le recall négatif baisse. Détails en section 7.</p>
+<p><span class="q">5. Quels indicateurs surveilleriez-vous en production ?</span>
+Pour le service : la disponibilité (<code>/health</code>), la latence et le taux d'erreurs 4xx et 5xx. Pour les entrées : la longueur des avis, la part de mots inconnus et le PSI. Pour les sorties : la distribution des probabilités, la part d'avis prédits négatifs et la part d'avertissements.
+Surtout, il faut suivre le <b>recall des avis négatifs</b>, l'indicateur métier, mesuré chaque mois sur un échantillon étiqueté, avec une alerte sous 0,88. La vérité terrain arrive en retard, parce que l'étiquetage est humain. En attendant, une chute brutale de la part d'avis prédits négatifs sert de signal d'alerte précoce.</p>
+
 </body>
 </html>
